@@ -214,7 +214,7 @@ export default function Home() {
           className="absolute top-4 right-4 w-12 h-12 opacity-70"
         />
         <h2 className="text-3xl font-bold mb-6 neon-glow text-center">
-          &lt;GET_IN_TOUCH /&gt;
+          &lt;GET IN TOUCH /&gt;
         </h2>
         <div className="flex flex-wrap gap-4 justify-center">
           <a
