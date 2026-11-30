@@ -32,6 +32,12 @@ export function CatAvatar() {
   return (
     <button type="button" className="avatar cat" onClick={boop} aria-label="Boop the cat" title="Boop">
       <Image src="/pfp/cat_natal.png" alt="Francisco's avatar: a cat in a bow tie" width={136} height={136} priority />
+      <svg className="snorkel" viewBox="0 0 136 136" aria-hidden="true">
+        <rect x="30" y="38" width="76" height="34" rx="14" fill="rgba(160,230,255,.45)" stroke="#0b7cc0" strokeWidth="5" />
+        <ellipse cx="54" cy="48" rx="12" ry="4" fill="#fff" opacity=".8" />
+        <path d="M106 52 H118 V8" fill="none" stroke="#ff8a2a" strokeWidth="8" strokeLinecap="round" />
+        <path d="M112 6 H124" stroke="#ff8a2a" strokeWidth="8" strokeLinecap="round" />
+      </svg>
       {boops > 0 && (
         <span key={boops} className="speech" aria-live="polite">
           {WORDS[(boops - 1) % WORDS.length]}

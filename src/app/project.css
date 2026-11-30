@@ -401,10 +401,14 @@
   position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap;
   padding: 6px 14px; border-radius: 999px; font: 600 14px var(--font); color: #fff;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.6);
-  animation: card-in 220ms ease-out;
+  animation: verdict-in 220ms ease-out;
 }
+@keyframes verdict-in { from { transform: translate(-50%, 8px) scale(0.9); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 .ex-verdict.hit { background: linear-gradient(180deg, #a6e86c 0%, #66c02d 50%, #3f9e18 51%, #55b225 100%); border: 1px solid #2f7a10; }
 .ex-verdict.miss { background: linear-gradient(180deg, #ffd97a 0%, #f6b32c 50%, #e39612 51%, #eea51f 100%); border: 1px solid #a76a06; }
 .ex-play { margin-top: 14px; }
 .ex-play .actions { margin: 4px 0 14px; }
 @media (prefers-reduced-motion: reduce) { .ex-pin, .ex-verdict { animation: none; } }
+
+.dayplan-legend { margin: 10px 0 0; font-size: 13px; }
+@media (max-width: 600px) { .dayplan span { font-size: 0; padding: 0; } }

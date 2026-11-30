@@ -1,0 +1,224 @@
+/* =============================================================================
+   EASTER EGGS, WEATHER, TERMINAL, /now, /uses
+   Only transform and opacity animate. Reduced motion turns the moving parts off.
+   ============================================================================= */
+
+/* ---------------------------------------------------------------------------
+   Live weather in the day sky
+   --------------------------------------------------------------------------- */
+.wx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.wx-overcast { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(120, 140, 160, 0.35) 0%, rgba(160, 180, 200, 0.12) 50%, rgba(255, 255, 255, 0) 100%); }
+.wx-cloudy .wx-overcast { opacity: 0.6; }
+.wx-fog .wx-overcast { opacity: 0.5; }
+.wx-storm .wx-overcast { background: linear-gradient(180deg, rgba(70, 85, 105, 0.55) 0%, rgba(120, 140, 160, 0.2) 60%, rgba(255, 255, 255, 0) 100%); }
+.wx-fog .wx-fog { position: absolute; inset: 40% 0 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(240, 246, 250, 0.7) 100%); }
+.drop {
+  position: absolute; top: -10vh; left: var(--x); width: 1.5px; height: calc(18px * var(--s));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(220, 240, 255, 0.9));
+  border-radius: 1px; transform: rotate(12deg);
+  animation: rain var(--d) linear infinite; animation-delay: var(--delay);
+  will-change: transform;
+}
+@keyframes rain { from { transform: translate(0, 0) rotate(12deg); } to { transform: translate(-22vh, 120vh) rotate(12deg); } }
+.flake {
+  position: absolute; top: -4vh; left: var(--x); width: calc(6px * var(--s)); height: calc(6px * var(--s)); border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, rgba(255, 255, 255, 0.6));
+  animation: snow var(--d) linear infinite; animation-delay: var(--delay);
+  will-change: transform;
+}
+@keyframes snow { 0% { transform: translate(0, 0); } 50% { transform: translate(14px, 55vh); } 100% { transform: translate(-6px, 110vh); } }
+.wx-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: flash 9s infinite; }
+@keyframes flash { 0%, 92%, 100% { opacity: 0; } 93% { opacity: 0.5; } 94% { opacity: 0; } 95% { opacity: 0.3; } }
+.wx-line { white-space: nowrap; }
+
+/* ---------------------------------------------------------------------------
+   Toast
+   --------------------------------------------------------------------------- */
+.egg-toast {
+  position: fixed; right: 18px; bottom: 22px; z-index: 80; max-width: min(360px, calc(100vw - 36px));
+  padding: 12px 16px; border-radius: 12px; font: 500 15px/1.35 var(--font); color: #0d2333;
+  background: linear-gradient(180deg, #ffffff 0%, #eaf7ff 50%, #d6eefc 51%, #eef8ff 100%);
+  border: 1px solid #5fa9d6; box-shadow: 0 1px 0 #fff inset, 0 14px 30px -12px rgba(6, 92, 148, 0.6);
+  animation: toast 3.8s ease forwards;
+}
+@keyframes toast { 0% { transform: translateY(20px); opacity: 0; } 8%, 88% { transform: none; opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
+
+/* ---------------------------------------------------------------------------
+   Aquarium mode
+   --------------------------------------------------------------------------- */
+.aquarium { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.aq-water {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 78vh;
+  background: linear-gradient(180deg, rgba(80, 196, 245, 0.42) 0%, rgba(20, 130, 200, 0.55) 60%, rgba(8, 80, 140, 0.68) 100%);
+  animation: flood 1.6s cubic-bezier(.2, .8, .2, 1) both;
+}
+.aquarium.draining .aq-water, .aquarium.draining .aq-fish, .aquarium.draining .aq-bubble, .aquarium.draining .aq-floor {
+  animation: drain 1.2s ease-in forwards;
+}
+@keyframes flood { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes drain { to { transform: translateY(110vh); opacity: 0.4; } }
+.aq-surface { position: absolute; left: 0; top: -20px; width: 200%; height: 40px; animation: surf 6s linear infinite; }
+@keyframes surf { to { transform: translateX(-50%); } }
+.aq-caustics {
+  position: absolute; inset: 0; opacity: 0.25;
+  background:
+    radial-gradient(40% 8% at 20% 20%, rgba(255, 255, 255, 0.6), transparent 70%),
+    radial-gradient(30% 6% at 70% 35%, rgba(255, 255, 255, 0.5), transparent 70%),
+    radial-gradient(35% 7% at 45% 60%, rgba(255, 255, 255, 0.4), transparent 70%);
+  animation: caustic 5s ease-in-out infinite alternate;
+}
+@keyframes caustic { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+.aq-bubble {
+  position: absolute; bottom: -40px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fff 0 10%, rgba(255, 255, 255, 0) 12%), radial-gradient(circle, rgba(255, 255, 255, 0.1) 0 60%, rgba(255, 255, 255, 0.85) 72%, rgba(255, 255, 255, 0) 76%);
+  animation: aq-rise var(--d) linear infinite; animation-delay: var(--delay);
+}
+@keyframes aq-rise { from { transform: translateY(0); } to { transform: translateY(-80vh); opacity: 0; } }
+.aq-fish { position: absolute; left: 0; top: var(--y); width: var(--w); pointer-events: auto; }
+.aq-fish.swim-l { animation: swim-l var(--d) linear infinite; animation-delay: var(--delay); }
+.aq-fish.swim-r { animation: swim-r var(--d) linear infinite; animation-delay: var(--delay); }
+.aq-fish.swim-r svg { transform: scaleX(-1); }
+.aq-fish-btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.aq-fish-btn svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3)); }
+.aq-fish-btn > span:first-child { display: block; }
+.aq-flip { animation: aq-flip 600ms ease-in-out; }
+@keyframes aq-flip { 0% { transform: rotate(0); } 50% { transform: rotate(-200deg) scale(1.15); } 100% { transform: rotate(-360deg); } }
+.aq-blub {
+  position: absolute; left: 50%; bottom: 100%; padding: 2px 8px; border-radius: 10px; white-space: nowrap;
+  font: 600 12px var(--font); color: #0d2333; background: #fff; border: 1px solid #5fa9d6;
+  animation: blub 1.2s ease-out forwards;
+}
+@keyframes blub { from { transform: translate(-50%, 6px); opacity: 0; } 20% { transform: translate(-50%, -4px); opacity: 1; } to { transform: translate(-50%, -26px); opacity: 0; } }
+.aq-floor { position: absolute; left: 0; bottom: 0; width: 100%; height: 120px; }
+.aq-weed { transform-box: fill-box; transform-origin: 50% 100%; animation: sway-rot 3s ease-in-out infinite alternate; }
+.aquarium .btn.aq-drain { position: absolute; right: 18px; top: 76px; pointer-events: auto; z-index: 2; }
+
+/* The cat dresses for the occasion */
+.avatar.cat .snorkel { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); display: none; pointer-events: none; }
+:root[data-aquarium="on"] .avatar.cat .snorkel { display: block; animation: card-in 300ms ease-out; }
+
+/* ---------------------------------------------------------------------------
+   Screensaver
+   --------------------------------------------------------------------------- */
+.saver {
+  position: fixed; inset: 0; z-index: 90; overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 0%, #1a6fa0 0%, #062a47 60%, #031524 100%);
+  animation: saver-in 600ms ease-out;
+}
+@keyframes saver-in { from { opacity: 0; } to { opacity: 1; } }
+.saver-bubble {
+  position: absolute; left: 0; top: 0; border-radius: 50%; display: grid; place-items: center; will-change: transform;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.95) 0 8%, rgba(255, 255, 255, 0) 18%),
+    radial-gradient(circle at 50% 50%, rgba(160, 230, 255, 0.08) 0 58%, rgba(127, 214, 255, 0.4) 70%, rgba(255, 255, 255, 0.8) 75%, rgba(255, 255, 255, 0) 77%);
+}
+.saver-cat { width: 60%; height: 60%; border-radius: 50%; object-fit: cover; opacity: 0.92; }
+.saver-hint { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font: 11px var(--pixel); color: rgba(220, 242, 255, 0.7); letter-spacing: 0.06em; }
+
+/* ---------------------------------------------------------------------------
+   Golden fish
+   --------------------------------------------------------------------------- */
+.goldfish { position: fixed; left: 0; top: var(--y); z-index: 50; width: 64px; animation: gold-swim 16s linear forwards; }
+.goldfish.caught { animation: gold-swim 16s linear forwards, gold-zoom 900ms ease-in forwards; }
+@keyframes gold-swim { from { transform: translateX(110vw); } to { transform: translateX(-15vw); } }
+@keyframes gold-zoom { to { opacity: 0; } }
+.goldfish-btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.goldfish-btn svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 10px rgba(255, 220, 80, 0.8)); animation: bob 2.2s ease-in-out infinite alternate; }
+.goldfish-sparkle {
+  position: absolute; inset: -30px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 240, 150, 0.9) 0 10%, rgba(255, 220, 80, 0) 60%);
+  animation: sparkle 800ms ease-out forwards;
+}
+@keyframes sparkle { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+
+/* ---------------------------------------------------------------------------
+   404 fishbowl
+   --------------------------------------------------------------------------- */
+.bowl-wrap { display: grid; justify-items: center; gap: 6px; text-align: center; font-size: 12px; }
+.fishbowl.big {
+  position: relative; width: 116px; height: 116px; padding: 0; cursor: pointer; border-radius: 50%; overflow: hidden;
+  border: 1px solid #5fa9d6;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0 26%, rgba(127, 214, 255, 0.9) 27%, #1f9be0 100%);
+  box-shadow: 0 8px 18px -8px rgba(6, 92, 148, 0.6), inset 0 -8px 16px rgba(6, 60, 110, 0.35);
+}
+.bowl-gravel { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: radial-gradient(circle at 20% 40%, #ffb08a 0 3px, transparent 4px), radial-gradient(circle at 55% 60%, #9ff0ff 0 3px, transparent 4px), radial-gradient(circle at 80% 35%, #c9f59a 0 3px, transparent 4px), #e7c99a; }
+.bowl-gloss { position: absolute; left: 18%; top: 8%; width: 34%; height: 18%; border-radius: 50%; background: rgba(255, 255, 255, 0.85); filter: blur(1px); pointer-events: none; }
+.bowl-fish {
+  position: absolute; top: 56%; width: 34px; margin-left: -17px; margin-top: -10px;
+  transform: scale(var(--scale), var(--scale-y)); transition: left 900ms ease-in-out, transform 300ms ease;
+}
+.bowl-fish svg { display: block; width: 100%; }
+.flake-food {
+  position: absolute; top: 24%; left: var(--x); width: 6px; height: 4px; margin-left: -3px; border-radius: 1px; background: #c96a3a;
+  animation: flake 1.1s ease-in forwards;
+}
+@keyframes flake { from { transform: translateY(0) rotate(0); } to { transform: translateY(34px) rotate(160deg); opacity: 0.2; } }
+.bowl-say {
+  position: absolute; top: 30%; padding: 1px 6px; border-radius: 8px; white-space: nowrap;
+  font: 600 11px var(--font); color: #0d2333; background: #fff;
+  animation: blub 1.4s ease-out forwards;
+}
+
+/* ---------------------------------------------------------------------------
+   Aero command prompt
+   --------------------------------------------------------------------------- */
+.t-wrap { max-width: 860px; margin-inline: auto; }
+.t-win { overflow: hidden; }
+.t-body {
+  height: min(62vh, 560px); overflow-y: auto; padding: 16px 18px;
+  font: 14px/1.55 var(--mono); color: #d9f2ff;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(54, 178, 239, 0.25), transparent 60%),
+    linear-gradient(180deg, #0a2f4d 0%, #06213a 100%);
+  border-radius: 0 0 var(--r) var(--r);
+}
+.t-body pre { margin: 0; font: inherit; white-space: pre-wrap; }
+.t-banner { color: #7fe0ff; font-size: 12px !important; line-height: 1.25 !important; margin-bottom: 10px !important; }
+.t-line { margin-bottom: 6px; }
+.t-out { white-space: pre-wrap; color: #bfe3f7; }
+.t-prompt { color: #86d346; margin-right: 8px; }
+.t-cmd { color: #fff; }
+.t-input { display: flex; align-items: center; }
+.t-input input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #fff; font: inherit; caret-color: #86d346; }
+.t-help { display: grid; gap: 2px; }
+.t-help div { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 12px; }
+.t-help b { color: #7fe0ff; font-weight: 500; }
+@media (max-width: 560px) { .t-help div { grid-template-columns: 1fr; gap: 0; margin-bottom: 4px; } .t-banner { font-size: 8px !important; } }
+
+/* ---------------------------------------------------------------------------
+   /now and /uses
+   --------------------------------------------------------------------------- */
+.now-board { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .now-board { grid-template-columns: 1fr; } }
+.now-gadget-body { display: grid; gap: 18px; justify-items: center; text-align: center; }
+.now-clock .gadget { position: static; display: grid !important; }
+.now-clock .clock { width: 140px; height: 140px; }
+.now-weather { display: grid; gap: 6px; justify-items: center; }
+.now-weather-line { font-size: 1.3rem; font-weight: 600; min-height: 1.6em; }
+.now-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (max-width: 560px) { .now-tiles { grid-template-columns: 1fr; } }
+.now-tile { min-height: 0; }
+.now-tile h3 { margin-top: 2px; }
+.now-emoji { font-size: 20px; line-height: 1; position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
+.footer-links { margin-top: 4px; }
+.footer-links a { color: var(--ink-3); }
+
+.uses-hero {
+  padding: 0; min-height: 0; overflow: hidden;
+  background: linear-gradient(180deg, #d6efff 0%, #f4fbff 76.9%, #f0d6a8 76.9%, #c99d62 100%);
+}
+:root[data-theme="dark"] .uses-hero { filter: brightness(0.88) saturate(1.05); }
+:root[data-theme="dark"] .uses-hero .thumb.art svg { filter: none; }
+.uses-hero .thumb.art { height: auto; aspect-ratio: 320 / 130; max-width: 720px; width: 100%; margin: 0 auto; border-radius: 0; }
+.uses-hero .thumb.art svg { width: 100%; height: 100%; display: block; }
+.uses-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+@media (max-width: 760px) { .uses-grid { grid-template-columns: 1fr; } }
+.uses-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.uses-head h2 { font-size: 1.25rem; }
+.uses-group dl { margin: 0; display: grid; gap: 10px; }
+.uses-group dt { font-weight: 600; }
+.uses-group dd { margin: 0; color: var(--ink-2); font-size: 15px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .drop, .flake, .wx-flash, .aq-fish, .aq-bubble, .goldfish, .saver { display: none; }
+}

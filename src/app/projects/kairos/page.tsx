@@ -172,7 +172,13 @@ export default function KairosPage() {
                 ))}
               </div>
               <div className="dayplan-hours">
-                {['09', '10', '11', '12', '13', '14', '15', '16', '17'].map((h) => <span key={h}>{h}:00</span>)}
+                {['09', '10', '11', '12', '13', '14', '15', '16', '17'].map((h) => <span key={h}>{h}h</span>)}
+              </div>
+              <div className="viz-legend dayplan-legend">
+                <span><i style={{ background: 'var(--s1)' }} />Focus</span>
+                <span><i style={{ background: 'var(--s3)' }} />Meeting</span>
+                <span><i style={{ background: 'var(--s2)' }} />Lunch</span>
+                <span><i style={{ boxShadow: 'inset 0 0 0 1px var(--edge)' }} />Buffer</span>
               </div>
             </Figure>
             <Code title="PLANNER/CONFIG.YAML">{`working_hours: { start: "09:00", end: "18:00" }

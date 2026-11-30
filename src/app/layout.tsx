@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Hind, JetBrains_Mono, Silkscreen } from 'next/font/google';
 import './globals.css';
 import './aero.css';
 import './project.css';
+import './eggs.css';
 import { Navigation } from '@/components/Navigation';
 import { EasterEggsLoader } from '@/components/EasterEggsLoader';
 import { AeroScene } from '@/components/aero/AeroScene';
@@ -55,6 +57,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <a href="mailto:work@franreno.com">work@franreno.com</a>
               </div>
               <div className="fp" title="PGP fingerprint">PGP {PGP_FINGERPRINT}</div>
+              <div className="faint footer-links">
+                <Link href="/now">now</Link> · <Link href="/uses">uses</Link>
+              </div>
             </div>
             <div className="badges">
               <a className="badge88 a" href="https://nextjs.org" target="_blank" rel="noopener noreferrer">

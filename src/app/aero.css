@@ -30,14 +30,6 @@ body { background: none; }
 /* ---------------------------------------------------------------------------
    Day sky
    --------------------------------------------------------------------------- */
-.sun {
-  position: absolute; top: -220px; right: -160px; width: 620px; height: 620px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 1) 0 9%, rgba(255, 253, 230, 0.7) 18%, rgba(255, 255, 255, 0.25) 34%, rgba(255, 255, 255, 0) 62%);
-}
-.flare { position: absolute; border-radius: 50%; }
-.flare.f1 { top: 150px; right: 260px; width: 46px; height: 46px; background: radial-gradient(circle, rgba(255, 255, 255, 0) 55%, rgba(170, 230, 255, 0.55) 70%, rgba(255, 255, 255, 0) 72%); }
-.flare.f2 { top: 230px; right: 370px; width: 18px; height: 18px; background: rgba(200, 255, 170, 0.35); }
-.flare.f3 { top: 300px; right: 470px; width: 80px; height: 80px; background: radial-gradient(circle, rgba(140, 220, 255, 0.22) 0 50%, rgba(255, 255, 255, 0) 70%); }
 
 .cloud {
   position: absolute; left: 0; top: var(--y); width: var(--w);

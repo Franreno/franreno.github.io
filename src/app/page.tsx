@@ -3,6 +3,7 @@ import { GridIcon, LockIcon, MailIcon, SearchIcon, WavesIcon } from '@/component
 import { EMAIL, PGP_FINGERPRINT } from '@/lib/site';
 import { AeroClock } from '@/components/aero/AeroClock';
 import { CatAvatar } from '@/components/aero/CatAvatar';
+import { WeatherLine } from '@/components/aero/SceneWeather';
 
 {/*
   You found the source. Hello!
@@ -32,7 +33,7 @@ export default function Home() {
           <div className="hero-text">
             <div className="chips" style={{ marginBottom: 12 }}>
               <span className="chip"><span className="dot" />Now: Software lead at blueOASIS</span>
-              <span className="chip">Lisbon, Portugal</span>
+              <span className="chip">Lisbon, Portugal<WeatherLine prefix="· " /></span>
             </div>
             <h1>Francisco Nogueira</h1>
             <p className="role">

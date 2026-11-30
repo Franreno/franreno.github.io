@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { SceneWeather } from './SceneWeather';
 
 // Fixed, decorative background: a Frutiger Aero sky by day, a sunlit sea by night.
 // Every moving part animates only transform or opacity, so it stays on the compositor.
@@ -169,15 +170,12 @@ export function AeroScene() {
       <SceneDefs />
 
       <div className="scene-day">
-        <div className="sun" />
-        <div className="flare f1" />
-        <div className="flare f2" />
-        <div className="flare f3" />
         <Cloud style={{ '--x': '6vw', '--y': '10vh', '--w': '230px', '--d': '160s', '--delay': '-40s' }} />
         <Cloud style={{ '--x': '58vw', '--y': '22vh', '--w': '170px', '--d': '190s', '--delay': '-120s' }} />
         <Cloud style={{ '--x': '30vw', '--y': '4vh', '--w': '130px', '--d': '140s', '--delay': '-85s', opacity: 0.8 } as Vars} />
         <Cloud style={{ '--x': '84vw', '--y': '46vh', '--w': '200px', '--d': '210s', '--delay': '-10s', opacity: 0.7 } as Vars} />
         <Butterfly />
+        <SceneWeather />
       </div>
 
       <div className="scene-night">

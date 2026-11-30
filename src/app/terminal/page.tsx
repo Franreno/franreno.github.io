@@ -1,350 +1,268 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { trigger } from '@/lib/eggs';
+import { projects } from '@/lib/projects';
 
 {/*
-████████╗███████╗██████╗ ███╗   ███╗██╗███╗   ██╗ █████╗ ██╗
-╚══██╔══╝██╔════╝██╔══██╗████╗ ████║██║████╗  ██║██╔══██╗██║
-   ██║   █████╗  ██████╔╝██╔████╔██║██║██╔██╗ ██║███████║██║
-   ██║   ██╔══╝  ██╔══██╗██║╚██╔╝██║██║██║╚██╗██║██╔══██║██║
-   ██║   ███████╗██║  ██║██║ ╚═╝ ██║██║██║ ╚████║██║  ██║███████╗
-   ╚═╝   ╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝╚══════╝
-
-  Secret terminal interface!
-  Type 'help' for available commands.
+  Secret Aero command prompt. Type `help`.
 */}
 
-import type { ReactNode } from 'react';
+type Line = { cmd?: string; out: ReactNode };
 
-interface HistoryEntry {
-  command: string;
-  output: string | ReactNode;
+// One-liners from my wiki index, for `fortune`.
+const FORTUNES = [
+  'Conway’s Law: organizations adopt architectures that copy their org structures.',
+  'Tsiolkovsky: Δv = vₑ · ln(m₀ / m₁). Staging exists because logarithms are cruel.',
+  'Grad-CAM: weight the last conv layer by gradients, and the CNN shows where it looked.',
+  'Mantel test: correlate two distance matrices with permutations. Watch the type-I inflation.',
+  'Pesticide paradox: the same tests, run again and again, stop finding new bugs.',
+  'PCEN destroys sustained tonals. Vessel engines are sustained tonals. Choose wisely.',
+  'WireGuard: a VPN small enough to read in an afternoon.',
+  'Rate limiting: a token bucket is a bucket that refills. That is the whole trick.',
+  'Iodized salt: one of the cheapest IQ points humanity ever bought.',
+  'Super-Earths stop being rocky at about 1.6 Earth radii. After that, mini-Neptunes.',
+  'Parkinson’s law: work expands to fill the time available. So does a homelab.',
+  'Zero-shot is a promise; a linear probe on frozen embeddings is a contract.',
+];
+
+const PAGES: Record<string, string> = {
+  home: '/', work: '/work', research: '/research', projects: '/projects', now: '/now', uses: '/uses',
+};
+
+const COMMANDS = [
+  'help', 'ls', 'cd', 'open', 'cat', 'whoami', 'fortune', 'ping', 'date', 'weather', 'theme', 'aquarium',
+  'screensaver', 'summon', 'catsay', 'sudo', 'rm', 'hello', 'history', 'clear', 'exit',
+];
+
+async function lisbonWeather(): Promise<string> {
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=38.7223&longitude=-9.1393&current=temperature_2m,wind_speed_10m,weather_code&timezone=Europe%2FLisbon');
+    const d = await r.json();
+    return `Lisbon: ${Math.round(d.current.temperature_2m)}°C, wind ${Math.round(d.current.wind_speed_10m)} km/h (WMO code ${d.current.weather_code}).`;
+  } catch {
+    return 'The weather API did not answer. Look out of a window?';
+  }
 }
 
+function lisbonTime() {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', weekday: 'long', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date());
+}
+
+function catsay(text: string) {
+  const t = text || 'meow';
+  const bar = '─'.repeat(t.length + 2);
+  return `╭${bar}╮\n│ ${t} │\n╰${bar}╯\n   \\\n    \\   /\\_/\\\n       ( o.o )\n        > ^ <   ✦`;
+}
+
+const BANNER = `   ___                  ___                         _
+  / _ \\ ___ _ _ ___     | _ \\_ _ ___ _ __  _ __| |_
+ | (_) / -_) '_/ _ \\    |  _/ '_/ _ \\ '  \\| '_ \\  _|
+  \\___/\\___|_| \\___/    |_| |_| \\___/_|_|_| .__/\\__|
+                                           |_|
+ franreno.com · Aero Command Prompt · type "help"`;
+
 export default function TerminalPage() {
-  const [input, setInput] = useState('');
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [commandHistory, setCommandHistory] = useState<string[]>([]);
-  const [historyIndex, setHistoryIndex] = useState(-1);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const terminalRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const [lines, setLines] = useState<Line[]>([{ out: <pre className="t-banner">{BANNER}</pre> }]);
+  const [input, setInput] = useState('');
+  const [hist, setHist] = useState<string[]>([]);
+  const [hIdx, setHIdx] = useState(-1);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
-  // Focus input on mount and click
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight });
+  }, [lines]);
 
-  // Scroll to bottom on new history
-  useEffect(() => {
-    if (terminalRef.current) {
-      terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
-    }
-  }, [history]);
+  const print = (cmd: string, out: ReactNode) => setLines((l) => [...l, { cmd, out }]);
 
-  // Show welcome message on mount
-  useEffect(() => {
-    setHistory([{
-      command: '',
-      output: (
-        <div>
-          <pre className="text-accent-bright" style={{ fontSize: '10px', lineHeight: '1.1' }}>
-{`
- ███████╗██████╗  █████╗ ███╗   ██╗    ████████╗███████╗██████╗ ███╗   ███╗
- ██╔════╝██╔══██╗██╔══██╗████╗  ██║    ╚══██╔══╝██╔════╝██╔══██╗████╗ ████║
- █████╗  ██████╔╝███████║██╔██╗ ██║       ██║   █████╗  ██████╔╝██╔████╔██║
- ██╔══╝  ██╔══██╗██╔══██║██║╚██╗██║       ██║   ██╔══╝  ██╔══██╗██║╚██╔╝██║
- ██║     ██║  ██║██║  ██║██║ ╚████║       ██║   ███████╗██║  ██║██║ ╚═╝ ██║
- ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝       ╚═╝   ╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝
-`}
-          </pre>
-          <p className="terminal-text mt-4">Welcome to FranTerm v2.0!</p>
-          <p className="text-gray-500 mt-2">Type <span className="terminal-text">help</span> for available commands.</p>
-        </div>
-      )
-    }]);
-  }, []);
+  const run = async (raw: string) => {
+    const cmd = raw.trim();
+    const [name, ...args] = cmd.split(/\s+/);
+    const arg = args.join(' ');
+    if (cmd) setHist((h) => [...h, cmd]);
 
-  const processCommand = (cmd: string): string | ReactNode => {
-    const trimmed = cmd.toLowerCase().trim();
-    const args = trimmed.split(' ');
-    const command = args[0];
-
-    switch (command) {
+    switch ((name ?? '').toLowerCase()) {
+      case '':
+        return print(cmd, '');
       case 'help':
-        return (
-          <div className="space-y-1">
-            <p className="text-accent-bright font-bold">Available Commands:</p>
-            <p><span className="terminal-text">help</span> - Show this help message</p>
-            <p><span className="terminal-text">about</span> - Learn about Francisco</p>
-            <p><span className="terminal-text">skills</span> - View technical skills</p>
-            <p><span className="terminal-text">contact</span> - Get contact info</p>
-            <p><span className="terminal-text">research</span> - View research info</p>
-            <p><span className="terminal-text">ls</span> - List pages</p>
-            <p><span className="terminal-text">cd [page]</span> - Navigate to page</p>
-            <p><span className="terminal-text">cat readme</span> - Read the readme</p>
-            <p><span className="terminal-text">matrix</span> - Enter the Matrix</p>
-            <p><span className="terminal-text">cowsay [msg]</span> - Make a cow say something</p>
-            <p><span className="terminal-text">clear</span> - Clear terminal</p>
-            <p><span className="terminal-text">exit</span> - Return to homepage</p>
+        return print(cmd, (
+          <div className="t-help">
+            {[
+              ['ls [projects]', 'list pages or projects'],
+              ['open <page|project>', 'go there (alias: cd)'],
+              ['cat <project>', 'one-line summary of a project'],
+              ['whoami', 'who runs this site'],
+              ['fortune', 'a random line from my wiki'],
+              ['ping lisbon', 'is Lisbon up? (it is)'],
+              ['weather', 'live Lisbon weather'],
+              ['date', 'time in Lisbon'],
+              ['theme day|night', 'change the sky'],
+              ['aquarium', 'flood the page'],
+              ['screensaver', 'bubbles, right now'],
+              ['summon goldfish', '???'],
+              ['catsay <text>', 'the cat speaks'],
+              ['history · clear · exit', 'the usual'],
+            ].map(([c, d]) => (
+              <div key={c}><b>{c}</b><span>{d}</span></div>
+            ))}
           </div>
-        );
-
-      case 'about':
-        return (
-          <div className="space-y-2">
-            <p className="text-accent-bright font-bold">{'> cat /home/francisco/about.txt'}</p>
-            <p>Name: Francisco Reis Nogueira</p>
-            <p>Role: Data & ML Engineer</p>
-            <p>Location: São Paulo, Brazil (Remote)</p>
-            <p>Company: Inductiva Research Labs (Lisbon)</p>
-            <p>Education: MSc Computer Engineering (IST + USP)</p>
-          </div>
-        );
-
-      case 'skills':
-        return (
-          <div className="space-y-2">
-            <p className="text-accent-bright font-bold">{'> cat /home/francisco/skills.json'}</p>
-            <pre className="text-sm">
-{`{
-  "data_engineering": ["dbt", "SQL", "Python", "ETL"],
-  "backend": ["REST APIs", "GCP", "Docker"],
-  "ml": ["PyTorch", "TensorFlow", "NLP"],
-  "languages": ["Python", "SQL", "JS", "C++"]
-}`}
-            </pre>
-          </div>
-        );
-
-      case 'contact':
-        return (
-          <div className="space-y-2">
-            <p className="text-accent-bright font-bold">{'> cat /home/francisco/.contact'}</p>
-            <p>Email: work@franreno.com</p>
-            <p>GitHub: github.com/franreno</p>
-            <p>LinkedIn: linkedin.com/in/franreno</p>
-          </div>
-        );
-
-      case 'research':
-        return (
-          <div className="space-y-2">
-            <p className="text-accent-bright font-bold">{'> cat /research/mrec.md'}</p>
-            <p className="font-bold">Multilingual Referring Expression Comprehension</p>
-            <p>- 10 languages supported</p>
-            <p>- 8M+ referring expressions</p>
-            <p>- 70K images, 346K objects</p>
-            <p className="mt-2">arXiv: arxiv.org/abs/2511.11427</p>
-          </div>
-        );
-
+        ));
       case 'ls':
-        return (
-          <div>
-            <p className="text-cyan">drwxr-xr-x  home/</p>
-            <p className="text-cyan">drwxr-xr-x  research/</p>
-            <p className="text-cyan">drwxr-xr-x  projects/</p>
-            <p className="text-cyan">drwxr-xr-x  terminal/</p>
-            <p className="text-yellow-500">-rw-r--r--  readme.txt</p>
-          </div>
-        );
-
+        if (arg.startsWith('proj')) {
+          return print(cmd, projects.map((p) => `${(p.slug ?? '—').padEnd(14)} ${p.title}`).join('\n').replaceAll('—', '-'));
+        }
+        return print(cmd, `${Object.keys(PAGES).join('   ')}   terminal (you are here)`);
       case 'cd':
-        const page = args[1];
-        if (!page) {
-          return 'Usage: cd [page] - Try: home, research, projects';
-        }
-        if (page === 'home' || page === '~' || page === '/') {
-          setTimeout(() => router.push('/'), 500);
-          return 'Navigating to home...';
-        }
-        if (page === 'research') {
-          setTimeout(() => router.push('/research'), 500);
-          return 'Navigating to research...';
-        }
-        if (page === 'projects') {
-          setTimeout(() => router.push('/projects'), 500);
-          return 'Navigating to projects...';
-        }
-        return `cd: ${page}: No such directory`;
-
-      case 'cat':
-        if (args[1] === 'readme' || args[1] === 'readme.txt') {
-          return (
-            <div>
-              <p className="text-accent-bright font-bold">README.txt</p>
-              <p className="mt-2">Welcome to my Y2K-styled personal website!</p>
-              <p className="mt-2">Easter eggs hidden throughout:</p>
-              <p>- Konami code on any page</p>
-              <p>- This terminal</p>
-              <p>- ASCII art in source code</p>
-              <p className="mt-2 text-gray-500">Made with Next.js + lots of nostalgia</p>
-            </div>
-          );
-        }
-        return `cat: ${args[1] || 'missing operand'}: No such file`;
-
-      case 'matrix':
-        return (
-          <div>
-            <p className="terminal-text">Entering the Matrix...</p>
-            <p className="text-gray-500 mt-2">Hint: Try the Konami code on the main site!</p>
-            <p className="text-gray-500">↑ ↑ ↓ ↓ ← → ← → B A</p>
-          </div>
+      case 'open': {
+        const key = arg.toLowerCase().replace(/^\//, '');
+        const proj = projects.find((p) => p.slug === key);
+        const href = PAGES[key] ?? (proj ? `/projects/${proj.slug}` : undefined);
+        if (!href) return print(cmd, `open: no page called "${arg}". Try "ls" or "ls projects".`);
+        print(cmd, `Opening ${href} …`);
+        setTimeout(() => router.push(href), 350);
+        return;
+      }
+      case 'cat': {
+        if (!arg) return print(cmd, catsay('cat what? try "cat kairos"'));
+        const p = projects.find((x) => x.slug === arg.toLowerCase() || x.title.toLowerCase() === arg.toLowerCase());
+        return print(cmd, p ? `${p.title}\n${p.text}` : `cat: ${arg}: no such project`);
+      }
+      case 'whoami':
+        return print(cmd, 'Francisco Nogueira · software lead at blueOASIS · Lisbon\nBuilds data platforms by day, homelab agents by night.');
+      case 'fortune':
+        return print(cmd, `🥠 ${FORTUNES[Math.floor(Math.random() * FORTUNES.length)]}`);
+      case 'ping': {
+        const host = arg || 'lisbon';
+        print(cmd, `PING ${host}: 56 data bytes`);
+        [1, 2, 3].forEach((i) =>
+          setTimeout(() => setLines((l) => [...l, { out: `64 bytes from ${host}: icmp_seq=${i} ttl=64 time=${(8 + Math.random() * 6).toFixed(1)} ms ${host.toLowerCase() === 'lisbon' ? '☀🐟' : ''}` }]), i * 450),
         );
-
-      case 'cowsay':
-        const message = args.slice(1).join(' ') || 'Moo!';
-        return (
-          <pre className="text-sm">
-{` ${'_'.repeat(message.length + 2)}
-< ${message} >
- ${'-'.repeat(message.length + 2)}
-        \\   ^__^
-         \\  (oo)\\_______
-            (__)\\       )\\/\\
-                ||----w |
-                ||     ||`}
-          </pre>
-        );
-
-      case 'clear':
-        setHistory([]);
-        return '';
-
-      case 'exit':
-        setTimeout(() => router.push('/'), 500);
-        return 'Goodbye! Returning to homepage...';
-
+        return;
+      }
+      case 'date':
+        return print(cmd, `Lisbon: ${lisbonTime()}`);
+      case 'weather':
+        print(cmd, 'Asking the sky…');
+        return print('', await lisbonWeather());
+      case 'theme': {
+        const t = arg === 'night' || arg === 'dark' ? 'dark' : arg === 'day' || arg === 'light' ? 'light' : null;
+        if (!t) return print(cmd, 'theme: use "theme day" or "theme night"');
+        document.documentElement.dataset.theme = t;
+        try {
+          localStorage.setItem('theme', t);
+        } catch {
+          // ignore
+        }
+        return print(cmd, t === 'dark' ? 'Diving under the sea. 🐠' : 'Back to the sky. ☁');
+      }
+      case 'aquarium':
+        trigger('aquarium');
+        return print(cmd, 'Opening the valves… press Esc to drain.');
+      case 'screensaver':
+        trigger('screensaver');
+        return print(cmd, 'Bubbles. Move the mouse to come back.');
+      case 'summon':
+        if (arg.toLowerCase().startsWith('gold')) {
+          trigger('goldfish');
+          return print(cmd, 'Something shiny is swimming your way. Quick, click it! ✨');
+        }
+        return print(cmd, `summon: "${arg || '?'}" did not answer. Some things only come when called by name.`);
+      case 'catsay':
+        return print(cmd, <pre>{catsay(arg)}</pre>);
       case 'sudo':
-        return 'Nice try! But you need root access for that. 😎';
-
+        if (arg === 'make coffee') return print(cmd, '☕ Brewing… done. (This is the only command that always works.)');
+        return print(cmd, `${arg || 'sudo'}: permission denied. Nice try.`);
       case 'rm':
-        return 'Whoa there! Let\'s not delete anything important...';
-
-      case 'hack':
-        return 'ACCESS DENIED. FBI has been notified. Just kidding! 🕵️';
-
+        return print(cmd, 'rm: refusing to delete the internet. The cat is watching. 🐱');
       case 'hello':
       case 'hi':
-        return 'Hello, friend! Welcome to my terminal. Type "help" to get started.';
-
-      case '':
-        return '';
-
+      case 'ola':
+      case 'olá':
+        return print(cmd, 'Olá! 👋 Type "help" to see what I can do.');
+      case 'history':
+        return print(cmd, hist.map((h, i) => `${String(i + 1).padStart(3)}  ${h}`).join('\n') || '(empty)');
+      case 'clear':
+        return setLines([]);
+      case 'exit':
+        print(cmd, 'Bye! 👋');
+        setTimeout(() => router.push('/'), 400);
+        return;
       default:
-        return `Command not found: ${command}. Type 'help' for available commands.`;
+        return print(cmd, `${name}: command not found. Type "help".`);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (input.trim()) {
-      setCommandHistory(prev => [...prev, input]);
-      setHistoryIndex(-1);
-    }
-
-    const output = processCommand(input);
-
-    if (input.toLowerCase().trim() !== 'clear') {
-      setHistory(prev => [...prev, { command: input, output }]);
-    }
-
-    setInput('');
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowUp') {
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      const v = input;
+      setInput('');
+      setHIdx(-1);
+      void run(v);
+    } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (commandHistory.length > 0) {
-        const newIndex = historyIndex < commandHistory.length - 1 ? historyIndex + 1 : historyIndex;
-        setHistoryIndex(newIndex);
-        setInput(commandHistory[commandHistory.length - 1 - newIndex] || '');
+      const i = hIdx === -1 ? hist.length - 1 : Math.max(0, hIdx - 1);
+      if (hist[i] !== undefined) {
+        setHIdx(i);
+        setInput(hist[i]);
       }
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (historyIndex > 0) {
-        const newIndex = historyIndex - 1;
-        setHistoryIndex(newIndex);
-        setInput(commandHistory[commandHistory.length - 1 - newIndex] || '');
-      } else {
-        setHistoryIndex(-1);
+      if (hIdx === -1) return;
+      const i = hIdx + 1;
+      if (i >= hist.length) {
+        setHIdx(-1);
         setInput('');
+      } else {
+        setHIdx(i);
+        setInput(hist[i]);
       }
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      const matches = COMMANDS.filter((c) => c.startsWith(input.trim().toLowerCase()));
+      if (matches.length === 1) setInput(`${matches[0]} `);
+      else if (matches.length > 1) print(input, matches.join('   '));
+    } else if (e.key === 'l' && e.ctrlKey) {
+      e.preventDefault();
+      setLines([]);
     }
   };
 
   return (
-    <div
-      className="min-h-[80vh] p-4 font-mono text-sm cursor-text"
-      style={{
-        background: '#000',
-        border: '3px solid #333',
-        boxShadow: 'inset 0 0 50px rgba(0, 255, 65, 0.1)',
-      }}
-      onClick={() => inputRef.current?.focus()}
-    >
-      {/* Terminal Header */}
-      <div
-        className="-m-4 mb-4 p-3 flex items-center gap-2"
-        style={{
-          background: 'linear-gradient(180deg, #333 0%, #1a1a1a 100%)',
-          borderBottom: '2px solid #444',
-        }}
-      >
-        <div className="flex gap-2">
-          <span className="w-3 h-3 rounded-full" style={{ background: '#ff5f56' }} />
-          <span className="w-3 h-3 rounded-full" style={{ background: '#ffbd2e' }} />
-          <span className="w-3 h-3 rounded-full" style={{ background: '#27ca40' }} />
+    <div className="t-wrap">
+      <section className="win t-win" onClick={() => inputRef.current?.focus()}>
+        <div className="win-bar">
+          C:\FRANRENO\AERO.EXE
+          <span className="dots"><i /><i /><i /></span>
         </div>
-        <span className="text-gray-400 text-xs ml-2">franterm@franreno.com</span>
-      </div>
-
-      {/* Terminal Output */}
-      <div
-        ref={terminalRef}
-        className="overflow-y-auto"
-        style={{ maxHeight: 'calc(80vh - 120px)' }}
-      >
-        {history.map((entry, index) => (
-          <div key={index} className="mb-4">
-            {entry.command && (
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-accent-bright">guest@franreno</span>
-                <span className="text-gray-500">:</span>
-                <span className="text-cyan">~</span>
-                <span className="text-gray-500">$</span>
-                <span className="terminal-text">{entry.command}</span>
-              </div>
-            )}
-            <div style={{ color: '#b0b0b0' }}>{entry.output}</div>
-          </div>
-        ))}
-
-        {/* Input Line */}
-        <form onSubmit={handleSubmit} className="flex items-center gap-2">
-          <span className="text-accent-bright">guest@franreno</span>
-          <span className="text-gray-500">:</span>
-          <span className="text-cyan">~</span>
-          <span className="text-gray-500">$</span>
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            className="flex-1 bg-transparent border-none outline-none terminal-text"
-            style={{ caretColor: '#00ff41' }}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-          />
-          <span className="blink terminal-text">▌</span>
-        </form>
-      </div>
+        <div className="t-body" ref={bodyRef}>
+          {lines.map((l, i) => (
+            <div key={i} className="t-line">
+              {l.cmd !== undefined && l.cmd !== '' && (
+                <div className="t-cmd"><span className="t-prompt">franreno@aero:~$</span> {l.cmd}</div>
+              )}
+              {l.out !== '' && <div className="t-out">{l.out}</div>}
+            </div>
+          ))}
+          <label className="t-input">
+            <span className="t-prompt">franreno@aero:~$</span>
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={onKey}
+              autoFocus
+              spellCheck={false}
+              autoComplete="off"
+              aria-label="Command"
+            />
+          </label>
+        </div>
+      </section>
+      <p className="faint" style={{ textAlign: 'center', marginTop: 14 }}>Tab completes · ↑ ↓ history · Ctrl+L clears</p>
     </div>
   );
 }

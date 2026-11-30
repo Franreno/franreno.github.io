@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { WeatherLine } from './SceneWeather';
 
 // A Vista-style sidebar clock that shows the time in Lisbon.
 
@@ -89,6 +90,7 @@ export function AeroClock() {
         <ellipse cx="50" cy="29" rx="33" ry="19" fill="url(#clk-gloss)" />
       </svg>
       <span className="gadget-label">Lisbon{label && ` · ${label}`}</span>
+      <span className="gadget-label"><WeatherLine /></span>
     </div>
   );
 }
