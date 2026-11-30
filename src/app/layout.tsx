@@ -1,100 +1,80 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import { Navigation } from "@/components/Navigation";
-import { EasterEggsLoader } from "@/components/EasterEggsLoader";
+import type { Metadata } from 'next';
+import { Hind, JetBrains_Mono, Silkscreen } from 'next/font/google';
+import './globals.css';
+import './aero.css';
+import './project.css';
+import { Navigation } from '@/components/Navigation';
+import { EasterEggsLoader } from '@/components/EasterEggsLoader';
+import { AeroScene } from '@/components/aero/AeroScene';
+import { Landscape } from '@/components/aero/Landscape';
+import { PGP_FINGERPRINT } from '@/lib/site';
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const hind = Hind({
+  variable: '--font-hind',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const jetbrains = JetBrains_Mono({
+  variable: '--font-jetbrains',
+  subsets: ['latin'],
+  weight: ['400', '500'],
+});
+
+const silkscreen = Silkscreen({
+  variable: '--font-silkscreen',
+  subsets: ['latin'],
+  weight: '400',
 });
 
 export const metadata: Metadata = {
-  title: "Francisco Nogueira - Y2K Edition",
-  description: "Data Engineer & ML Researcher // Made with ♥ in the 2020s, styled like the 2000s",
+  title: 'Francisco Nogueira',
+  description:
+    'Software lead at blueOASIS, building Hydrotwin: the data platform behind underwater acoustic monitoring.',
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+// Runs before paint so the saved or system theme applies without a flash.
+const themeScript = `(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){}})();`;
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+    <html lang="en" className={`${hind.variable} ${jetbrains.variable} ${silkscreen.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>
+        <AeroScene />
         <EasterEggsLoader />
-        <div className="min-h-screen flex flex-col">
-          <Navigation />
-          <main className="flex-1 container-y2k py-8">
-            {children}
-          </main>
-          <footer className="border-t-4 border-accent py-8 text-center relative overflow-hidden" style={{
-            background: 'linear-gradient(180deg, #1a1a1a 0%, #0a0a0a 100%)',
-            boxShadow: 'inset 0 4px 8px rgba(0, 0, 0, 0.4)'
-          }}>
-            <img
-              src="/retro-icons/star.svg"
-              alt=""
-              aria-hidden="true"
-              className="absolute top-4 left-8 w-4 h-4 opacity-30"
-              style={{ animation: 'float 4s ease-in-out infinite' }}
-            />
-            <img
-              src="/retro-icons/star.svg"
-              alt=""
-              aria-hidden="true"
-              className="absolute top-8 right-12 w-4 h-4 opacity-30"
-              style={{ animation: 'float 4s ease-in-out infinite 2s' }}
-            />
-            <img
-              src="/retro-icons/star.svg"
-              alt=""
-              aria-hidden="true"
-              className="absolute bottom-4 left-20 w-4 h-4 opacity-30"
-              style={{ animation: 'float 4s ease-in-out infinite 1s' }}
-            />
-            <img
-              src="/retro-icons/star.svg"
-              alt=""
-              aria-hidden="true"
-              className="absolute bottom-8 right-8 w-4 h-4 opacity-30"
-              style={{ animation: 'float 4s ease-in-out infinite 3s' }}
-            />
-            <div className="container-y2k relative z-10">
-              <p className="text-sm mb-4" style={{ color: '#b0b0b0' }}>
-                Made with <span className="neon-glow">♥</span> in the 2020s, styled like the 2000s
-              </p>
-              <div className="flex flex-wrap gap-3 justify-center items-center">
-                <span className="retro-badge">
-                  VISITOR #{Math.floor(Math.random() * 900000 + 100000).toString().padStart(6, '0')}
-                </span>
-                <a
-                  href="/pgp.asc"
-                  className="retro-badge"
-                  style={{
-                    textDecoration: 'none',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease'
-                  }}
-                  title="Fingerprint: C70D 9E49 24F7 E3E7 076B C06E C2C4 14A0 03A4 EDA0"
-                  download
-                >
-                  🔐 PGP KEY
-                </a>
+        <Navigation />
+        <main className="wrap page">{children}</main>
+        <footer className="footer">
+          <div className="wrap">
+            <div>
+              <div className="faint">
+                © {new Date().getFullYear()} Francisco Nogueira · Lisbon ·{' '}
+                <a href="mailto:work@franreno.com">work@franreno.com</a>
               </div>
-              <p className="text-xs mt-4" style={{ color: '#555', fontFamily: 'monospace' }}>
-                ↑↑↓↓←→←→BA 🎮
-              </p>
+              <div className="fp" title="PGP fingerprint">PGP {PGP_FINGERPRINT}</div>
             </div>
-          </footer>
-        </div>
+            <div className="badges">
+              <a className="badge88 a" href="https://nextjs.org" target="_blank" rel="noopener noreferrer">
+                BUILT WITH
+                <br />
+                NEXT.JS
+              </a>
+              <a className="badge88 g" href="/pgp.asc" download>
+                PGP KEY
+                <br />
+                .ASC
+              </a>
+              <span className="badge88 k" title="Try it">
+                ↑↑↓↓←→←→
+                <br />B A
+              </span>
+            </div>
+          </div>
+        </footer>
+        <Landscape />
       </body>
     </html>
   );

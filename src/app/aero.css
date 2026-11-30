@@ -1,0 +1,289 @@
+/* =============================================================================
+   AERO WHIMSY LAYER
+   Sky, sea, bubbles, creatures and gloss. Only transform and opacity animate.
+   ============================================================================= */
+
+:root {
+  --gloss-top: rgba(255, 255, 255, 0.6);
+  --scene-bg:
+    linear-gradient(180deg, #7ccfff 0%, #b5e4ff 30%, #e3f4ff 62%, #f7fcff 100%);
+}
+:root[data-theme="dark"] {
+  --gloss-top: rgba(140, 210, 255, 0.08);
+  --scene-bg:
+    radial-gradient(120% 60% at 50% -10%, #1a6fa0 0%, rgba(26, 111, 160, 0) 60%),
+    linear-gradient(180deg, #0a3a5e 0%, #062a47 40%, #041a2e 100%);
+}
+
+/* The canvas behind everything */
+body { background: none; }
+
+.scene {
+  position: fixed; inset: 0; z-index: -1;
+  overflow: hidden; pointer-events: none;
+  background: var(--scene-bg);
+}
+.scene-night { display: none; }
+:root[data-theme="dark"] .scene-day { display: none; }
+:root[data-theme="dark"] .scene-night { display: block; }
+
+/* ---------------------------------------------------------------------------
+   Day sky
+   --------------------------------------------------------------------------- */
+.sun {
+  position: absolute; top: -220px; right: -160px; width: 620px; height: 620px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 1) 0 9%, rgba(255, 253, 230, 0.7) 18%, rgba(255, 255, 255, 0.25) 34%, rgba(255, 255, 255, 0) 62%);
+}
+.flare { position: absolute; border-radius: 50%; }
+.flare.f1 { top: 150px; right: 260px; width: 46px; height: 46px; background: radial-gradient(circle, rgba(255, 255, 255, 0) 55%, rgba(170, 230, 255, 0.55) 70%, rgba(255, 255, 255, 0) 72%); }
+.flare.f2 { top: 230px; right: 370px; width: 18px; height: 18px; background: rgba(200, 255, 170, 0.35); }
+.flare.f3 { top: 300px; right: 470px; width: 80px; height: 80px; background: radial-gradient(circle, rgba(140, 220, 255, 0.22) 0 50%, rgba(255, 255, 255, 0) 70%); }
+
+.cloud {
+  position: absolute; left: 0; top: var(--y); width: var(--w);
+  transform: translateX(var(--x));
+  animation: drift var(--d) linear infinite;
+  animation-delay: var(--delay);
+  will-change: transform;
+  filter: drop-shadow(0 8px 10px rgba(6, 92, 148, 0.12));
+}
+.cloud svg { display: block; width: 100%; height: auto; }
+@keyframes drift {
+  from { transform: translateX(-30vw); }
+  to { transform: translateX(110vw); }
+}
+
+.butterfly {
+  position: absolute; left: 0; top: 0; width: 46px;
+  animation: flutter 42s ease-in-out infinite;
+  will-change: transform;
+}
+.butterfly svg { display: block; width: 100%; overflow: visible; }
+.wing-l, .wing-r { transform-box: fill-box; animation: flap 0.28s ease-in-out infinite alternate; }
+.wing-l { transform-origin: 100% 50%; }
+.wing-r { transform-origin: 0% 50%; }
+@keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
+@keyframes flutter {
+  0%   { transform: translate(-8vw, 30vh) rotate(8deg); }
+  20%  { transform: translate(18vw, 18vh) rotate(-6deg); }
+  40%  { transform: translate(42vw, 26vh) rotate(10deg); }
+  60%  { transform: translate(64vw, 12vh) rotate(-8deg); }
+  80%  { transform: translate(86vw, 22vh) rotate(6deg); }
+  100% { transform: translate(108vw, 14vh) rotate(0deg); }
+}
+
+/* ---------------------------------------------------------------------------
+   Night sea
+   --------------------------------------------------------------------------- */
+.ray {
+  position: absolute; top: -12vh; left: var(--x); width: var(--w); height: 125vh;
+  background: linear-gradient(180deg, rgba(150, 220, 255, 0.24) 0%, rgba(150, 220, 255, 0.06) 55%, rgba(150, 220, 255, 0) 80%);
+  transform: rotate(16deg); transform-origin: 50% 0;
+  filter: blur(8px);
+  animation: shimmer 7s ease-in-out infinite alternate;
+  animation-delay: var(--delay);
+  will-change: opacity;
+}
+@keyframes shimmer { from { opacity: 0.35; } to { opacity: 1; } }
+
+.fish { position: absolute; left: 0; top: var(--y); width: var(--w); will-change: transform; }
+.fish.swim-l { animation: swim-l var(--d) linear infinite; animation-delay: var(--delay); }
+.fish.swim-r { animation: swim-r var(--d) linear infinite; animation-delay: var(--delay); }
+.fish.swim-r .fish-bob svg { transform: scaleX(-1); }
+.fish-bob { animation: bob 2.6s ease-in-out infinite alternate; }
+.fish svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3)); }
+.fish-tail { transform-box: fill-box; transform-origin: 0% 50%; animation: wag 0.45s ease-in-out infinite alternate; }
+@keyframes swim-l { from { transform: translateX(110vw); } to { transform: translateX(-12vw); } }
+@keyframes swim-r { from { transform: translateX(-12vw); } to { transform: translateX(110vw); } }
+@keyframes bob { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
+@keyframes wag { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+
+/* ---------------------------------------------------------------------------
+   Shared: aurora swoosh, bokeh, rising bubbles
+   --------------------------------------------------------------------------- */
+.swoosh {
+  position: absolute; left: 0; right: 0; top: 30vh; height: 70vh;
+  animation: sway-y 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.swoosh svg { width: 100%; height: 100%; display: block; filter: blur(0.6px); }
+:root[data-theme="dark"] .swoosh { opacity: 0.45; mix-blend-mode: screen; }
+@keyframes sway-y { from { transform: translateY(0); } to { transform: translateY(-18px); } }
+
+.bokeh {
+  position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0) 70%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  animation: float var(--d) ease-in-out infinite alternate;
+  will-change: transform;
+}
+:root[data-theme="dark"] .bokeh {
+  background: radial-gradient(circle at 35% 35%, rgba(127, 214, 255, 0.35), rgba(127, 214, 255, 0.08) 45%, rgba(127, 214, 255, 0) 70%);
+  border-color: rgba(127, 214, 255, 0.18);
+}
+@keyframes float { from { transform: translateY(-14px); } to { transform: translateY(14px); } }
+
+.rise {
+  position: absolute; bottom: -60px; left: var(--x); width: var(--s); height: var(--s);
+  animation: rise var(--d) linear infinite;
+  animation-delay: var(--delay);
+  will-change: transform, opacity;
+}
+.rise i, .pop {
+  display: block; width: 100%; height: 100%; border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, #fff 0 9%, rgba(255, 255, 255, 0) 10%),
+    radial-gradient(circle at 50% 50%, rgba(190, 236, 255, 0.12) 0 55%, rgba(120, 205, 245, 0.45) 72%, rgba(255, 255, 255, 0.85) 76%, rgba(255, 255, 255, 0) 78%);
+}
+.rise i { animation: wobble 3.5s ease-in-out infinite alternate; }
+@keyframes rise {
+  0% { transform: translateY(0); opacity: 0; }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(-115vh); opacity: 0; }
+}
+@keyframes wobble { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+
+/* ---------------------------------------------------------------------------
+   Glossier surfaces
+   --------------------------------------------------------------------------- */
+.win, .block, .tile {
+  background: linear-gradient(180deg, var(--gloss-top) 0%, rgba(255, 255, 255, 0) 42%), var(--panel);
+}
+
+/* Title-bar orbs: aqua, leaf, coral */
+.win-bar .dots i {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 1px solid rgba(0, 40, 70, 0.35);
+  background: radial-gradient(circle at 50% 30%, #fff 0 18%, rgba(255, 255, 255, 0) 45%), var(--orb, #36b2ef);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.win-bar .dots i:nth-child(1) { --orb: radial-gradient(circle at 50% 70%, #9be7ff, #1f9be0); }
+.win-bar .dots i:nth-child(2) { --orb: radial-gradient(circle at 50% 70%, #c9f59a, #45a81c); }
+.win-bar .dots i:nth-child(3) { --orb: radial-gradient(circle at 50% 70%, #ffc2a8, #f05a3a); }
+
+/* Icon blocks get a real specular cap and a playful hover */
+.icon { position: relative; overflow: hidden; transition: transform var(--fast); }
+.icon::before {
+  content: ""; position: absolute; left: 2px; right: 2px; top: 1px; height: 52%;
+  border-radius: 3px 3px 50% 50% / 3px 3px 10px 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.15));
+  pointer-events: none;
+}
+.icon svg { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
+a.tile:hover .icon { transform: rotate(-7deg) scale(1.08); }
+
+/* Light sweep across primary buttons */
+.btn.primary, .btn.go { position: relative; overflow: hidden; }
+.btn.primary::after, .btn.go::after {
+  content: ""; position: absolute; top: 0; left: 0; width: 40%; height: 100%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0));
+  transform: translateX(-150%) skewX(-20deg);
+  transition: transform 450ms ease;
+  pointer-events: none;
+}
+.btn.primary:hover::after, .btn.go:hover::after { transform: translateX(320%) skewX(-20deg); }
+
+/* ---------------------------------------------------------------------------
+   Hero: boopable cat and the Lisbon clock gadget
+   --------------------------------------------------------------------------- */
+.avatar.cat {
+  position: relative; cursor: pointer; font: inherit; color: inherit;
+  transition: transform var(--fast);
+}
+.avatar.cat:hover { transform: rotate(-3deg) scale(1.02); }
+.avatar.cat:active { transform: rotate(2deg) scale(0.97); }
+
+.speech {
+  position: absolute; left: 50%; top: -14px; z-index: 2;
+  padding: 4px 10px; white-space: nowrap;
+  font: 500 14px/1.2 var(--font); color: #0d2333;
+  background: linear-gradient(180deg, #ffffff 0%, #eaf7ff 50%, #d6eefc 51%, #eef8ff 100%);
+  border: 1px solid #5fa9d6; border-radius: 10px;
+  box-shadow: 0 1px 0 #fff inset, 0 6px 14px -6px rgba(6, 92, 148, 0.5);
+  animation: speech 1.8s ease-out forwards;
+  pointer-events: none;
+}
+.speech::after {
+  content: ""; position: absolute; left: 18px; bottom: -7px; width: 12px; height: 12px;
+  background: #eef8ff; border-right: 1px solid #5fa9d6; border-bottom: 1px solid #5fa9d6;
+  transform: rotate(45deg);
+}
+@keyframes speech {
+  0% { transform: translate(-30%, 6px) scale(0.6); opacity: 0; }
+  12% { transform: translate(-30%, -8px) scale(1.05); opacity: 1; }
+  20% { transform: translate(-30%, -6px) scale(1); }
+  80% { opacity: 1; }
+  100% { transform: translate(-30%, -26px) scale(1); opacity: 0; }
+}
+
+.pop {
+  position: absolute; left: var(--x); bottom: 10%; width: var(--s); height: var(--s);
+  animation: pop-up var(--d) ease-out forwards;
+  pointer-events: none;
+}
+@keyframes pop-up {
+  0% { transform: translateY(0) scale(0.4); opacity: 0; }
+  15% { opacity: 1; }
+  80% { transform: translateY(-120px) scale(1); opacity: 1; }
+  100% { transform: translateY(-140px) scale(1.5); opacity: 0; }
+}
+
+.win-body.hero { position: relative; }
+.gadget {
+  position: absolute; top: 18px; right: 20px;
+  display: grid; justify-items: center; gap: 6px;
+}
+.clock { width: 92px; height: 92px; filter: drop-shadow(0 6px 10px rgba(6, 92, 148, 0.3)); }
+.clk-face { fill: url(#clk-face); }
+.clk-tick { stroke: #3a5669; }
+.clk-hand { stroke: #0d2333; }
+:root[data-theme="dark"] .clk-face { fill: url(#clk-face-n); }
+:root[data-theme="dark"] .clk-tick { stroke: #7fd6ff; }
+:root[data-theme="dark"] .clk-hand { stroke: #e8f5ff; }
+.gadget-label { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+@media (min-width: 900px) { .hero-text { padding-right: 110px; } }
+@media (max-width: 899px) { .gadget { display: none; } }
+
+/* ---------------------------------------------------------------------------
+   Footer ground
+   --------------------------------------------------------------------------- */
+.footer { border-top: 0; padding-bottom: 8px; }
+.land { display: block; width: 100%; height: 120px; margin-top: -8px; }
+.land-night { display: none; }
+:root[data-theme="dark"] .land-day { display: none; }
+:root[data-theme="dark"] .land-night { display: inline; }
+.sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway-rot 3.6s ease-in-out infinite alternate; animation-delay: var(--delay); }
+.sway.slow { animation-duration: 5.5s; }
+@keyframes sway-rot { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+
+/* ---------------------------------------------------------------------------
+   404 fishbowl
+   --------------------------------------------------------------------------- */
+.fishbowl {
+  position: relative; width: 64px; height: 64px; border-radius: 50%; overflow: hidden;
+  border: 1px solid #5fa9d6;
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.95) 0 8%, rgba(255, 255, 255, 0) 22%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0 30%, #7fd6ff 31%, #1f9be0 100%);
+  box-shadow: 0 6px 14px -6px rgba(6, 92, 148, 0.6), inset 0 -6px 12px rgba(6, 60, 110, 0.35);
+}
+.fishbowl .fish-mini {
+  position: absolute; top: 34px; left: 0; width: 26px;
+  animation: bowl 5s ease-in-out infinite alternate;
+}
+.fishbowl .fish-mini svg { display: block; width: 100%; }
+@keyframes bowl {
+  0% { transform: translateX(34px) scaleX(1); }
+  45% { transform: translateX(4px) scaleX(1); }
+  50% { transform: translateX(4px) scaleX(-1); }
+  95% { transform: translateX(34px) scaleX(-1); }
+  100% { transform: translateX(34px) scaleX(1); }
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion: keep the scenery, stop the creatures
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .rise, .fish, .butterfly, .pop { display: none; }
+}
